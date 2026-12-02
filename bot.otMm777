@@ -13,7 +13,7 @@ from aiogram.types import (
 )
 
 # --- НАСТРОЙКИ ---
-TOKEN = os.getenv("BOT_TOKEN") or "9269496304:AAFXiLM67N7Lmrdo5-55dkPUTdILbWg_eFw"
+TOKEN = os.getenv("BOT_TOKEN") or "9290085558:AAHS3dHp3oZ_ymM2KtnAl2h04gb7hzBrzdc"
 APP_URL = "https://vadim1700.github.io/Web_snos_osn/" 
 
 bot = Bot(token=TOKEN)
