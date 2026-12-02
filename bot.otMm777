@@ -1,23 +1,29 @@
 import os
 import asyncio
 import random
-import io
+import urllib.parse
 
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
-    InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo, CallbackQuery,
-    BufferedInputFile
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    WebAppInfo,
+    CallbackQuery,
+    FSInputFile
 )
 
-# --- НАСТРОЙКИ ---
+# Токен
 TOKEN = os.getenv("BOT_TOKEN") or "9290085558:AAHS3dHp3oZ_ymM2KtnAl2h04gb7hzBrzdc"
+
+# Твоя ссылка на GitHub Pages
 APP_URL = "https://vadim1700.github.io/Web_snos_osn/" 
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
+
 
 # --- СОСТОЯНИЯ ---
 class Snos(StatesGroup):
@@ -25,6 +31,7 @@ class Snos(StatesGroup):
 
 class Probiv(StatesGroup):
     waiting_target = State()
+
 
 # --- ДАННЫЕ ДЛЯ СНОСА ---
 STATUSES = [
@@ -51,18 +58,12 @@ FAKE_PHONES = ["+7916XXXXXXX", "+7926XXXXXXX", "+7978XXXXXXX", "+7903XXXXXXX"]
 FAKE_EMAILS = ["ivan.petrov@mail.ru", "alex.smirnov@gmail.com", "m.ivanova@yandex.ru", "d.kozlov@inbox.ru"]
 FAKE_IPS = ["95.24.12.44", "178.66.102.11", "212.45.98.3", "89.109.55.201"]
 
-# Адреса и КООРДИНАТЫ для панорамы (широта, долгота)
-FAKE_LOCATIONS = [
-    {"addr": "г. Москва, ул. Тверская, д. 12", "lat": 55.7649, "lon": 37.6055},
-    {"addr": "г. Санкт-Петербург, Невский проспект, д. 45", "lat": 59.9343, "lon": 30.3351},
-    {"addr": "г. Новосибирск, ул. Ленина, д. 28", "lat": 55.0302, "lon": 82.9204},
-    {"addr": "г. Екатеринбург, ул. Малышева, д. 51", "lat": 56.8389, "lon": 60.6057},
-    {"addr": "г. Казань, ул. Баумана, д. 15", "lat": 55.7903, "lon": 49.1206},
-    {"addr": "г. Нижний Новгород, ул. Большая Покровская, д. 32", "lat": 56.3115, "lon": 43.9940},
-    {"addr": "г. Владивосток, ул. Светланская, д. 18", "lat": 43.1155, "lon": 131.8855},
-    {"addr": "г. Сочи, ул. Навагинская, д. 9", "lat": 43.5855, "lon": 39.7231},
-    {"addr": "г. Омск, ул. Ленина, д. 24", "lat": 54.9885, "lon": 73.3242},
-    {"addr": "г. Ростов-на-Дону, ул. Большая Садовая, д. 40", "lat": 47.2357, "lon": 39.7015}
+FAKE_ADDRESSES = [
+    "г. Москва, ул. Тверская, д. 12", "г. Санкт-Петербург, Невский проспект, д. 45",
+    "г. Новосибирск, ул. Ленина, д. 28", "г. Екатеринбург, ул. Малышева, д. 51",
+    "г. Казань, ул. Баумана, д. 15", "г. Нижний Новгород, ул. Большая Покровская, д. 32",
+    "г. Владивосток, ул. Светланская, д. 18", "г. Сочи, ул. Навагинская, д. 9",
+    "г. Омск, ул. Ленина, д. 24", "г. Ростов-на-Дону, ул. Большая Садовая, д. 40"
 ]
 
 FAKE_PHONES_MODELS = [
@@ -81,6 +82,15 @@ FAKE_ALTS = [
     "blvckwave", "4amvoid", "notyourghost", "whoisnvr", "lowkeyvibe"
 ]
 
+# Список локаций для слежки
+FAKE_LOCATIONS = [
+    "ТЦ «Авиапарк», Москва", "Станция метро «Невский проспект», СПб",
+    "Кофейня «Шоколадница» на Тверской", "Парк Горького, центральный вход",
+    "Аэропорт Пулково, терминал 1", "Ресторан «Восход», Казань",
+    "Фитнес-клуб «World Class», Екатеринбург", "Кинотеатр «Октябрь», Москва"
+]
+
+
 # --- ФУНКЦИИ ---
 def bar(percent: int) -> str:
     filled = percent // 10
@@ -90,6 +100,7 @@ def render(username: str, percent: int) -> str:
     status = STATUSES[min(percent // 10, len(STATUSES) - 1)]
     return f"🏴 Снос {username}\n\n{status}\n\n{bar(percent)}"
 
+
 # --- ПРИВЕТСТВИЕ ---
 @dp.message(CommandStart())
 async def start_cmd(message: types.Message):
@@ -98,6 +109,7 @@ async def start_cmd(message: types.Message):
     ])
     await message.answer("Добро пожаловать!", reply_markup=kb)
     await message.answer("Нужна поддержка? Пишите сюда:\n@Technical_helpers")
+
 
 # --- ПОДПИСКА ---
 @dp.message(Command("product"))
@@ -111,11 +123,13 @@ async def product_cmd(message: types.Message):
     )
     await message.answer(text)
 
+
 # --- СНОС ---
 @dp.message(Command("snos"))
 async def snos_cmd(message: types.Message, state: FSMContext):
     await message.answer("🏴 отправьте @username обидчика:")
     await state.set_state(Snos.waiting_username)
+
 
 @dp.message(Snos.waiting_username)
 async def process_username(message: types.Message, state: FSMContext):
@@ -139,11 +153,13 @@ async def process_username(message: types.Message, state: FSMContext):
     await msg.delete()
     await message.answer(f'Поздравляю, данный аккаунт успешно заморожен "{username}" с помощью MaestroCheck_bot❄️')
 
+
 # --- ПРОБИВ ---
 @dp.message(Command("probiv"))
 async def probiv_cmd(message: types.Message, state: FSMContext):
     await message.answer("🕵️‍♂️ Введите @username цели для пробива:")
     await state.set_state(Probiv.waiting_target)
+
 
 @dp.message(Probiv.waiting_target)
 async def process_probiv(message: types.Message, state: FSMContext):
@@ -162,24 +178,22 @@ async def process_probiv(message: types.Message, state: FSMContext):
     await asyncio.sleep(1.5)
     await loading_msg.delete()
 
+    # Генерируем фейковые данные
     name = random.choice(FAKE_NAMES)
     phone = random.choice(FAKE_PHONES)
     email = random.choice(FAKE_EMAILS)
     ip = random.choice(FAKE_IPS)
-    
-    # ВЫБИРАЕМ ОДНУ ЛОКАЦИЮ И СОХРАНЯЕМ ЕЁ
-    loc_data = random.choice(FAKE_LOCATIONS)
-    address = loc_data["addr"]
-    
+    address = random.choice(FAKE_ADDRESSES)
     model = random.choice(FAKE_PHONES_MODELS)
     birthdate = random.choice(FAKE_BIRTHDATES)
     
     alts = random.sample(FAKE_ALTS, 3)
     alts_str = " ".join([f"@{alt}" for alt in alts])
 
-    # Сохраняем данные для кнопки (цель и локацию)
-    await state.update_data(target=target, loc_data=loc_data)
+    # Сохраняем цель в состояние, чтобы кнопка знала, для кого делать отчет
+    await state.update_data(target=target)
 
+    # Отчет
     report = (
         f"👤 ЦЕЛЬ: {target}\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
@@ -205,23 +219,21 @@ async def process_probiv(message: types.Message, state: FSMContext):
 
     await message.answer(report, parse_mode="HTML", reply_markup=kb)
 
-# --- ПОЛНЫЙ ОТЧЕТ ---
+
+# --- ОБРАБОТЧИК КНОПКИ "ПОЛНЫЙ ОТЧЕТ" ---
 @dp.callback_query(F.data == "full_report")
 async def process_full_report(callback: types.CallbackQuery, state: FSMContext):
     data = await state.get_data()
-    target = data.get("target", "@username")
-    loc_data = data.get("loc_data") # Берем ту же локацию, что была в отчете
+    target = data.get("target", "@username") # Достаем юзернейм
     
-    if not loc_data:
-        loc_data = random.choice(FAKE_LOCATIONS)
-        
-    address = loc_data["addr"]
-    lat, lon = loc_data["lat"], loc_data["lon"]
-    
+    # Отвечаем на нажатие кнопки (убираем часики)
     await callback.answer()
 
+    # Генерируем данные для твинков и слежки
     main_twin = random.choice(FAKE_NAMES)
+    locations = random.sample(FAKE_LOCATIONS, 2)
     
+    # Текст полного отчета
     full_report = (
         f"🕵️‍♂️ <b>ПОЛНЫЙ ОТЧЕТ ПО ЦЕЛИ {target}</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
@@ -229,44 +241,37 @@ async def process_full_report(callback: types.CallbackQuery, state: FSMContext):
         f"Установлен основной аккаунт: <b>{main_twin}</b>\n"
         f"<i>Внимание! Цель сидит с фейка, но мы видим её реальный профиль.</i>\n\n"
         f"🎥 <b>Уличные камеры:</b>\n"
-        f"Запрос панорамы по адресу: {address}...\n"
+        f"Доступ к камерам города получен. Фото с последней фиксации:\n"
     )
+
     await callback.message.answer(full_report, parse_mode="HTML")
     
-    # Ищем панораму по координатам
-    try:
-        from streetlevel import streetview
-        pano = streetview.find_panorama(lat, lon)
-        if pano:
-            buffer = io.BytesIO()
-            streetview.download_panorama(pano, buffer)
-            buffer.seek(0)
-            photo_file = BufferedInputFile(buffer.read(), filename="camera.jpg")
-            
-            await callback.message.answer_photo(
-                photo=photo_file,
-                caption=f"📸 Фиксация цели {target}\nМесто: {address}\nКоординаты: {lat}, {lon}"
-            )
-        else:
-            raise Exception("Панорама не найдена")
-            
-    except Exception as e:
-        print(f"Ошибка: {e}")
-        # Если панорамы нет, пишем текст (без левых картинок)
-        await callback.message.answer(f"⚠️ Камера по адресу {address} временно недоступна (нет панорамы на картах).")
+    # Отправляем "фото с камеры" (используем заглушку с интернета для имитации)
+    # Мы используем ссылку на рандомную картинку с камеры видеонаблюдения
+    camera_photo = "https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?q=80&w=600&auto=format&fit=crop"
+    
+    await callback.message.answer_photo(
+        photo=camera_photo,
+        caption=f"📸 Фиксация цели {target}\nВремя: {random.randint(10,23)}:{random.randint(10,59)}\nМесто: {locations[0]}"
+    )
 
+    # Отправляем слежку
     track_report = (
         f"📡 <b>Включение режима слежки за {target}...</b>\n"
         f"Успешно. Последние перемещения за 24 часа:\n\n"
-        f"1. {address} — {random.randint(10,14)}:{random.randint(10,59)}\n"
-        f"2. {random.choice(FAKE_LOCATIONS)['addr']} — {random.randint(15,20)}:{random.randint(10,59)}\n\n"
+        f"1. {locations[0]} — {random.randint(10,14)}:{random.randint(10,59)}\n"
+        f"2. {locations[1]} — {random.randint(15,20)}:{random.randint(10,59)}\n\n"
         f"<i>Данные обновляются в реальном времени.</i>"
     )
+    
     await callback.message.answer(track_report, parse_mode="HTML")
+
 
 # --- ЗАПУСК ---
 async def main():
     await dp.start_polling(bot)
 
+
 if __name__ == "__main__":
     asyncio.run(main())
+
